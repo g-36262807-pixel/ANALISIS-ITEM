@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Analisis Item Peperiksaan Biologi SPM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bio: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; color: black !important; }
+            .card-shadow { box-shadow: none !important; border: 1px solid #ccc !important; }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header App -->
+    <header class="bg-gradient-to-r from-bio-900 via-bio-800 to-emerald-900 text-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2.5 bg-bio-600/40 rounded-xl border border-bio-400/30 backdrop-blur-sm">
+                        <i data-lucide="dna" class="w-8 h-8 text-bio-100"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">e-Analisis Biologi SPM</h1>
+                        <p class="text-xs sm:text-sm text-bio-100/80">Sistem Analisis Item, Post-Mortem & Intervensi Automatik</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="loadSampleData()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-bio-600 hover:bg-bio-500 text-white text-xs sm:text-sm font-medium rounded-lg transition-all shadow-sm">
+                        <i data-lucide="database" class="w-4 h-4"></i> Muat Sampel Data
+                    </button>
+                    <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-medium rounded-lg transition-all shadow-sm">
+                        <i data-lucide="download" class="w-4 h-4"></i> Eksport CSV
+                    </button>
+                    <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-medium rounded-lg transition-all shadow-sm">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 border-t border-bio-700/50">
+            <nav class="flex space-x-2 sm:space-x-6 overflow-x-auto py-2 custom-scrollbar text-xs sm:text-sm font-medium">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active border-b-2 border-bio-400 text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Rumusan Prestasi
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn text-bio-200 hover:text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Kunci & Topik Soalan
+                </button>
+                <button onclick="switchTab('students')" id="tab-students" class="tab-btn text-bio-200 hover:text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="users" class="w-4 h-4"></i> Data Respons Murid
+                </button>
+                <button onclick="switchTab('item-analysis')" id="tab-item-analysis" class="tab-btn text-bio-200 hover:text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="file-spell-check" class="w-4 h-4"></i> Analisis Item (Kertas 1)
+                </button>
+                <button onclick="switchTab('topic-analysis')" id="tab-topic-analysis" class="tab-btn text-bio-200 hover:text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analisis Bab & Konstruk
+                </button>
+                <button onclick="switchTab('postmortem')" id="tab-postmortem" class="tab-btn text-bio-200 hover:text-white py-2 px-3 flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="clipboard-check" class="w-4 h-4"></i> Post-Mortem & Intervensi
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Notification / Toast Container -->
+        <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-700 transition-all duration-300">
+            <span id="toast-icon"></span>
+            <span id="toast-message" class="text-sm font-medium"></span>
+        </div>
+
+        <!-- PRINT HEADER (Only visible during printing) -->
+        <div class="hidden print-only mb-6 border-b pb-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">LAPORAN ANALISIS ITEM & POST-MORTEM BIOLOGI SPM</h1>
+                    <p class="text-sm text-slate-600" id="print-school-info">Mata Pelajaran: Biologi (4551) | Kelas: 5 Sains | Tahun: 2026</p>
+                </div>
+                <div class="text-right text-xs text-slate-500">
+                    <p>Tarikh Cetakan: <span id="print-date"></span></p>
+                    <p>Di-generate oleh e-Analisis Biologi</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 1: RUMUSAN PRESTASI ================= -->
+        <section id="content-dashboard" class="tab-content space-y-6">
+            <!-- Summary KPI Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Jumlah Murid</span>
+                        <div class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="users" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold text-slate-900" id="kpi-total-students">0</span>
+                        <span class="text-xs text-slate-500">Calon Memangku</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gred Purata (GPK)</span>
+                        <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><i data-lucide="award" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold text-emerald-600" id="kpi-gpk">0.00</span>
+                        <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md" id="kpi-gpk-status">Cemerlang</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Peratus Lulus</span>
+                        <div class="p-2 bg-bio-50 text-bio-600 rounded-lg"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold text-slate-900" id="kpi-pass-rate">0%</span>
+                        <span class="text-xs text-slate-500" id="kpi-pass-count">0 / 0 murid</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Purata Markah</span>
+                        <div class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i data-lucide="trending-up" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="mt-3 flex items-baseline justify-between">
+                        <span class="text-3xl font-bold text-slate-900" id="kpi-avg-score">0%</span>
+                        <span class="text-xs text-slate-500">Keseluruhan</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Chart 1: Grade Distribution -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i data-lucide="bar-chart-2" class="w-5 h-5 text-bio-600"></i> Taburan Gred SPM Biologi
+                        </h3>
+                        <span class="text-xs text-slate-500">Kertas 1 + Kertas 2 + Kertas 3</span>
+                    </div>
+                    <div class="h-64 sm:h-80 w-full relative">
+                        <canvas id="gradeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Student Category Breakdown -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm card-shadow flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2 mb-4">
+                            <i data-lucide="pie-chart" class="w-5 h-5 text-bio-600"></i> Kategori Pencapaian Murid
+                        </h3>
+                        <div class="h-56 w-full relative">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs mt-4 pt-3 border-t">
+                        <div class="flex items-center justify-between p-1.5 bg-emerald-50 rounded text-emerald-800">
+                            <span>Cemerlang (A+/A/A-)</span>
+                            <strong id="cat-cemerlang-cnt">0</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-1.5 bg-blue-50 rounded text-blue-800">
+                            <span>Kepujian (B+/B/C+/C)</span>
+                            <strong id="cat-kepujian-cnt">0</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-1.5 bg-amber-50 rounded text-amber-800">
+                            <span>Lulus (D/E)</span>
+                            <strong id="cat-lulus-cnt">0</strong>
+                        </div>
+                        <div class="flex items-center justify-between p-1.5 bg-red-50 rounded text-red-800">
+                            <span>GALUS / Gagal (G)</span>
+                            <strong id="cat-galus-cnt">0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Class Ranking Preview Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-shadow">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i> Senarai Keputusan Keseluruhan Murid
+                    </h3>
+                    <span class="text-xs text-slate-500">Disusun mengikut Markah Keseluruhan (%)</span>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider text-[11px] border-b">
+                            <tr>
+                                <th class="p-3.5 text-center">Ked.</th>
+                                <th class="p-3.5">Nama Murid</th>
+                                <th class="p-3.5 text-center">Kelas</th>
+                                <th class="p-3.5 text-center">Kertas 1 (40m)</th>
+                                <th class="p-3.5 text-center">Kertas 2 (100m)</th>
+                                <th class="p-3.5 text-center">Kertas 3 (20m)</th>
+                                <th class="p-3.5 text-center">Jumlah (%)</th>
+                                <th class="p-3.5 text-center">Gred SPM</th>
+                                <th class="p-3.5 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-summary-table-body" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: TETAPAN KUNCI & TOPIK SOALAN ================= -->
+        <section id="content-settings" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="key" class="w-5 h-5 text-bio-600"></i> Kunci Jawapan Kertas 1 & Pemetaan Bab Biologi
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Sila tetapkan Kunci Jawapan (A/B/C/D) dan Tajuk Bab bagi setiap soalan Kertas 1 (20/40 Soalan)</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="applyDefaultBiologyTopics()" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold rounded-lg transition-all">
+                            Set Tetapan Format SPM Biologi
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-xs sm:text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b">
+                            <tr>
+                                <th class="p-3 text-center w-16">No.</th>
+                                <th class="p-3 w-32 text-center">Kunci Jawapan</th>
+                                <th class="p-3">Tingkatan & Bab Biologi KSSM</th>
+                                <th class="p-3">Konstruk Soalan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="answer-key-table-body" class="divide-y divide-slate-100">
+                            <!-- Generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button onclick="saveAnswerKeySettings()" class="px-5 py-2.5 bg-bio-600 hover:bg-bio-700 text-white font-medium text-xs sm:text-sm rounded-xl transition-all shadow flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i> Simpan Tetapan Kunci Jawapan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: DATA RESPONS MURID ================= -->
+        <section id="content-students" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-bio-600"></i> Pengurusan & Input Respons Murid
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Masukkan jawapan pilihan murid untuk Kertas 1 (cth: A, B, C, D) dan markah penuh Kertas 2 & Kertas 3</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAddStudentModal()" class="px-4 py-2 bg-bio-600 hover:bg-bio-700 text-white text-xs sm:text-sm font-medium rounded-xl transition-all flex items-center gap-2 shadow-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tambah Murid
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-xs sm:text-sm text-left">
+                        <thead class="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b">
+                            <tr>
+                                <th class="p-3 text-center sticky left-0 bg-slate-50 min-w-[50px]">Bil</th>
+                                <th class="p-3 sticky left-[50px] bg-slate-50 min-w-[160px]">Nama Murid</th>
+                                <th class="p-3 text-center min-w-[80px]">Kelas</th>
+                                <th class="p-3 text-center min-w-[90px]">K2 (100m)</th>
+                                <th class="p-3 text-center min-w-[90px]">K3 (20m)</th>
+                                <!-- Dynamic Q1-Q20 headers -->
+                                <th id="q-headers-container" class="p-3 text-center" colspan="20">Respons Kertas 1 (Soalan 1 - 20)</th>
+                                <th class="p-3 text-center min-w-[80px] no-print">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-data-table-body" class="divide-y divide-slate-100">
+                            <!-- Generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: ANALISIS ITEM KERTAS 1 ================= -->
+        <section id="content-item-analysis" class="tab-content hidden space-y-6">
+            <!-- Difficulty & Discrimination Explanatory Banner -->
+            <div class="bg-emerald-900 text-white p-5 rounded-2xl shadow-sm border border-emerald-800 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="border-b md:border-b-0 md:border-r border-emerald-700 pb-3 md:pb-0 md:pr-4">
+                    <h4 class="font-bold text-emerald-200 text-sm flex items-center gap-1.5">
+                        <i data-lucide="help-circle" class="w-4 h-4"></i> Indeks Kesukaran ($p$)
+                    </h4>
+                    <p class="text-xs text-emerald-100 mt-1">Nisbah murid yang menjawab betul.</p>
+                    <div class="mt-2 text-[11px] space-y-0.5 text-emerald-200">
+                        <p><strong class="text-emerald-300">&gt; 0.70:</strong> Mudah</p>
+                        <p><strong class="text-emerald-300">0.30 - 0.70:</strong> Sederhana (Ideal)</p>
+                        <p><strong class="text-emerald-300">&lt; 0.30:</strong> Sukar</p>
+                    </div>
+                </div>
+
+                <div class="border-b md:border-b-0 md:border-r border-emerald-700 pb-3 md:pb-0 md:pr-4">
+                    <h4 class="font-bold text-emerald-200 text-sm flex items-center gap-1.5">
+                        <i data-lucide="sliders" class="w-4 h-4"></i> Indeks Diskriminasi ($d$)
+                    </h4>
+                    <p class="text-xs text-emerald-100 mt-1">Keupayaan soalan membezakan murid pandai & lemah.</p>
+                    <div class="mt-2 text-[11px] space-y-0.5 text-emerald-200">
+                        <p><strong class="text-emerald-300">&ge; 0.40:</strong> Sangat Baik</p>
+                        <p><strong class="text-emerald-300">0.20 - 0.39:</strong> Baik / Memuaskan</p>
+                        <p><strong class="text-emerald-300">&lt; 0.20:</strong> Lemah / Perlu Diubah</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-emerald-200 text-sm flex items-center gap-1.5">
+                        <i data-lucide="pie-chart" class="w-4 h-4"></i> Analisis Distraktor
+                    </h4>
+                    <p class="text-xs text-emerald-100 mt-1">Menilai taburan jawapan A, B, C, D murid. Distraktor berfungsi jika dipilih sekurang-kurangnya 5% murid.</p>
+                </div>
+            </div>
+
+            <!-- Item Analysis Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-shadow">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                        <i data-lucide="file-check-2" class="w-5 h-5 text-bio-600"></i> Jadual Analisis Item & Distraktor Kertas 1
+                    </h3>
+                    <span class="text-xs text-slate-500">Auto-calculated berdasarkan Kunci Jawapan & Respons Murid</span>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b">
+                            <tr>
+                                <th class="p-3.5 text-center">No.</th>
+                                <th class="p-3.5">Bab Biologi</th>
+                                <th class="p-3.5 text-center">Kunci</th>
+                                <th class="p-3.5 text-center">Bil. Betul</th>
+                                <th class="p-3.5 text-center">Indeks Kesukaran ($p$)</th>
+                                <th class="p-3.5 text-center">Aras Soalan</th>
+                                <th class="p-3.5 text-center">Indeks Diskriminasi ($d$)</th>
+                                <th class="p-3.5 text-center">Taburan Distraktor (A / B / C / D)</th>
+                                <th class="p-3.5 text-center">Keputusan / Status Item</th>
+                            </tr>
+                        </thead>
+                        <tbody id="item-analysis-table-body" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: ANALISIS BAB & KONSTRUK ================= -->
+        <section id="content-topic-analysis" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="git-branch" class="w-5 h-5 text-bio-600"></i> Penguasaan Murid Mengikut Bab Biologi (T4 & T5 KSSM)
+                    </h2>
+                    <span class="text-xs text-slate-500">Peratusan Purata Betul Murid</span>
+                </div>
+
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="space-y-4" id="topic-performance-bars">
+                        <!-- Dynamic Progress Bars -->
+                    </div>
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 flex flex-col justify-center">
+                        <h4 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500"></i> Topik Perlu Perhatian Khusus (&lt; 60% Penguasaan)
+                        </h4>
+                        <div id="critical-topics-list" class="space-y-2">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 6: POST-MORTEM & INTERVENSI ================= -->
+        <section id="content-postmortem" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm card-shadow">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-5 h-5 text-bio-600"></i> Laporan Post-Mortem & Cadangan Intervensi Biologi
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Ringkasan analisis panitia, headcount murid, serta pelan tindakan susulan terarah.</p>
+                    </div>
+                </div>
+
+                <!-- Section A: Headcount & Target -->
+                <div class="mt-6 space-y-6">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider text-bio-700 mb-3 flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4"></i> 1. Pengelompokan Murid Mengikut Kategori Prestasi
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <!-- Cemerlang -->
+                            <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+                                <h4 class="font-bold text-emerald-900 text-sm border-b border-emerald-200 pb-2 flex items-center justify-between">
+                                    <span>Kumpulan Cemerlang (A+, A, A-)</span>
+                                    <span id="pm-count-cemerlang" class="bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded text-xs">0 Murid</span>
+                                </h4>
+                                <ul id="pm-list-cemerlang" class="mt-3 text-xs text-emerald-800 space-y-1 max-h-40 overflow-y-auto custom-scrollbar">
+                                    <!-- Populated -->
+                                </ul>
+                            </div>
+
+                            <!-- Kepujian/Sederhana -->
+                            <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl">
+                                <h4 class="font-bold text-blue-900 text-sm border-b border-blue-200 pb-2 flex items-center justify-between">
+                                    <span>Kumpulan Kepujian/Lulus (B+ hingga E)</span>
+                                    <span id="pm-count-lulus" class="bg-blue-200 text-blue-800 px-2 py-0.5 rounded text-xs">0 Murid</span>
+                                </h4>
+                                <ul id="pm-list-lulus" class="mt-3 text-xs text-blue-800 space-y-1 max-h-40 overflow-y-auto custom-scrollbar">
+                                    <!-- Populated -->
+                                </ul>
+                            </div>
+
+                            <!-- GALUS / Gagal -->
+                            <div class="bg-red-50 border border-red-200 p-4 rounded-xl">
+                                <h4 class="font-bold text-red-900 text-sm border-b border-red-200 pb-2 flex items-center justify-between">
+                                    <span>Kumpulan GALUS / Intervensi (G)</span>
+                                    <span id="pm-count-galus" class="bg-red-200 text-red-800 px-2 py-0.5 rounded text-xs">0 Murid</span>
+                                </h4>
+                                <ul id="pm-list-galus" class="mt-3 text-xs text-red-800 space-y-1 max-h-40 overflow-y-auto custom-scrollbar">
+                                    <!-- Populated -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section B: Automated Root Cause & Intervention Plan -->
+                    <div class="pt-4 border-t border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider text-bio-700 mb-3 flex items-center gap-2">
+                            <i data-lucide="lightbulb" class="w-4 h-4"></i> 2. Cadangan Program Intervensi Terarah (Auto-Generated)
+                        </h3>
+                        <div id="intervention-auto-container" class="space-y-4">
+                            <!-- Generated interventions based on weak topics -->
+                        </div>
+                    </div>
+
+                    <!-- Section C: Teacher Reflection Notes -->
+                    <div class="pt-4 border-t border-slate-200">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider text-bio-700 mb-2 flex items-center gap-2">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i> 3. Ulasan & Refleksi Guru Mata Pelajaran
+                        </h3>
+                        <textarea id="teacher-reflection-text" rows="4" class="w-full p-3 border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-bio-500 focus:border-bio-500" placeholder="Masukkan ulasan guru berkenaan kekuatan, kelemahan secara keseluruhan dan komitmen sasaran GPK..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Tambah/Edit Murid -->
+    <div id="student-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex items-center justify-between pb-3 border-b">
+                <h3 id="modal-title" class="font-bold text-slate-900 text-lg">Tambah Data Murid</h3>
+                <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="student-form" onsubmit="handleSaveStudent(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="edit-student-index" value="-1">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penuh Murid</label>
+                        <input type="text" id="modal-student-name" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-bio-500" placeholder="Contoh: Aina Farhana binti Rosli">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
+                        <input type="text" id="modal-student-class" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-bio-500" placeholder="Contoh: 5 Sains 1">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Markah Kertas 2 (Max 100)</label>
+                        <input type="number" id="modal-student-k2" min="0" max="100" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-bio-500" placeholder="0 - 100">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Markah Kertas 3 (Max 20)</label>
+                        <input type="number" id="modal-student-k3" min="0" max="20" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-bio-500" placeholder="0 - 20">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-2">Jawapan Kertas 1 (Soalan 1 - 20)</label>
+                    <div id="modal-k1-inputs" class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                        <!-- Generated via JS -->
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t flex justify-end gap-2">
+                    <button type="button" onclick="closeStudentModal()" class="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-bio-600 hover:bg-bio-700 text-white text-xs font-semibold rounded-lg shadow">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        let numQuestions = 20; // Default 20 biology questions for demo speed (can be expanded to 40)
+        let answerKey = []; // Array of objects: { qNum, key, topic, construct }
+        let students = []; // Array of objects: { name, className, k1Responses: [], k2Score, k3Score }
+
+        // Standard Biology SPM Topics Preset
+        const defaultBioTopics = [
+            { topic: "T4 Bab 3: Pergerakan Bahan Merentasi Membran Plasma", construct: "Mengingat / Memahami" },
+            { topic: "T4 Bab 4: Komposisi Kimia dalam Sel (Enzim)", construct: "Mengaplikasi" },
+            { topic: "T4 Bab 6: Pembahagian Sel (Mitosis & Meiosis)", construct: "Menganalisis" },
+            { topic: "T4 Bab 7: Respirasi Sel (Respirasi Aerob & Fermentasi)", construct: "Mengaplikasi" },
+            { topic: "T4 Bab 8: Sistem Respirasi Manusia & Haiwan", construct: "Memahami" },
+            { topic: "T4 Bab 9: Nutrisi & Sistem Pencernaan Manusia", construct: "Menganalisis" },
+            { topic: "T4 Bab 11: Keimunan Manusia", construct: "Memahami" },
+            { topic: "T4 Bab 12: Koordinasi & Gerak Balas (Nervous System)", construct: "Mengaplikasi" },
+            { topic: "T4 Bab 13: Homeostasis & Sistem Ekskresi Manusia", construct: "Menganalisis" },
+            { topic: "T4 Bab 15: Pembiakan Seksual & Perkembangan Manusia", construct: "Memahami" },
+            { topic: "T5 Bab 1: Organ Tumbuhan (Tisu Tumbuhan)", construct: "Mengingat" },
+            { topic: "T5 Bab 2: Struktur & Fungsi Daun (Fotosintesis)", construct: "Menganalisis" },
+            { topic: "T5 Bab 3: Pengangkutan dalam Tumbuhan (Xilem/Floem)", construct: "Memahami" },
+            { topic: "T5 Bab 5: Gerak Balas dalam Tumbuhan (Auksin)", construct: "Mengaplikasi" },
+            { topic: "T5 Bab 6: Pembiakan Seksual Tumbuhan Berbunga", construct: "Memahami" },
+            { topic: "T5 Bab 7: Adaptasi Tumbuhan dalam Habitat Berbeza", construct: "Mengaplikasi" },
+            { topic: "T5 Bab 9: Ekosistem (Komunitas & Ekologi)", construct: "Menganalisis" },
+            { topic: "T5 Bab 11: Kelestarian Alam Sekitar", construct: "Menilai" },
+            { topic: "T5 Bab 12: Pewarisan Mendelian (Genetik)", construct: "Menganalisis / Mengira" },
+            { topic: "T5 Bab 13: Variasi & Mutasi Genetik", construct: "Menilai" }
+        ];
+
+        const defaultKeys = ['A', 'C', 'B', 'D', 'A', 'B', 'C', 'D', 'A', 'C', 'B', 'A', 'D', 'C', 'B', 'A', 'D', 'C', 'B', 'A'];
+
+        // Chart instances
+        let gradeChartInstance = null;
+        let categoryChartInstance = null;
+
+        window.onload = function() {
+            lucide.createIcons();
+            document.getElementById('print-date').innerText = new Date().toLocaleDateString('ms-MY', { year: 'numeric', month: 'long', day: 'numeric' });
+            
+            initAnswerKeys();
+            loadSampleData();
+        };
+
+        function initAnswerKeys() {
+            answerKey = [];
+            for(let i = 1; i <= numQuestions; i++) {
+                const preset = defaultBioTopics[(i - 1) % defaultBioTopics.length];
+                answerKey.push({
+                    qNum: i,
+                    key: defaultKeys[(i - 1) % defaultKeys.length],
+                    topic: preset.topic,
+                    construct: preset.construct
+                });
+            }
+        }
+
+        function loadSampleData() {
+            // Pre-populate 12 realistic Biology students
+            students = [
+                { name: "Ahmad Danish bin Zulkifli", className: "5 Sains 1", k2Score: 88, k3Score: 19, k1Responses: ['A','C','B','D','A','B','C','D','A','C','B','A','D','C','B','A','D','C','B','A'] },
+                { name: "Nur Aisyah binti Safwan", className: "5 Sains 1", k2Score: 82, k3Score: 18, k1Responses: ['A','C','B','D','A','B','C','D','A','C','B','A','D','C','A','A','D','C','B','A'] },
+                { name: "Chong Wei Sheng", className: "5 Sains 1", k2Score: 76, k3Score: 17, k1Responses: ['A','C','B','D','B','B','C','D','A','C','B','A','D','C','B','A','A','C','B','A'] },
+                { name: "Kavitha a/p Ramasamy", className: "5 Sains 1", k2Score: 71, k3Score: 16, k1Responses: ['A','C','A','D','A','B','C','B','A','C','B','A','D','C','B','A','D','B','B','A'] },
+                { name: "Muhammad Farhan bin Ismail", className: "5 Sains 1", k2Score: 64, k3Score: 15, k1Responses: ['A','C','B','A','A','B','C','D','C','C','B','A','D','C','B','A','D','C','C','A'] },
+                { name: "Siti Nurhaliza binti Hamid", className: "5 Sains 1", k2Score: 58, k3Score: 14, k1Responses: ['B','C','B','D','A','C','C','D','A','A','B','A','D','C','B','B','D','C','B','A'] },
+                { name: "Lim Jia Hui", className: "5 Sains 1", k2Score: 54, k3Score: 13, k1Responses: ['A','A','B','D','C','B','C','D','A','C','D','A','D','C','B','A','D','C','B','C'] },
+                { name: "Hariz Haikal bin Rozali", className: "5 Sains 1", k2Score: 47, k3Score: 12, k1Responses: ['A','C','C','D','A','B','A','D','B','C','B','C','D','C','B','A','B','C','A','A'] },
+                { name: "Divya a/p Mohan", className: "5 Sains 1", k2Score: 42, k3Score: 11, k1Responses: ['C','C','B','A','A','B','C','D','A','B','B','A','A','C','B','C','D','A','B','A'] },
+                { name: "Muhammad Daniel bin Azman", className: "5 Sains 1", k2Score: 35, k3Score: 10, k1Responses: ['B','A','B','D','C','A','C','B','A','C','C','A','D','B','A','A','D','C','B','D'] },
+                { name: "Nur Anis Natasya binti Yusof", className: "5 Sains 1", k2Score: 31, k3Score: 9, k1Responses: ['A','B','C','D','A','B','D','D','B','C','B','A','C','C','B','D','D','C','A','A'] },
+                { name: "Jason Tan Chee Keong", className: "5 Sains 1", k2Score: 24, k3Score: 8, k1Responses: ['D','C','A','B','A','C','C','D','A','A','B','C','D','A','B','A','D','B','B','C'] }
+            ];
+
+            showToast("Data sampel Biologi telah berjaya dimuatkan!", "success");
+            calculateAndRenderAll();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-b-2', 'border-bio-400', 'text-white');
+                btn.classList.add('text-bio-200');
+            });
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if(activeBtn) {
+                activeBtn.classList.add('active', 'border-b-2', 'border-bio-400', 'text-white');
+                activeBtn.classList.remove('text-bio-200');
+            }
+
+            const activeContent = document.getElementById(`content-${tabId}`);
+            if(activeContent) {
+                activeContent.classList.remove('hidden');
+            }
+
+            // Re-render icons & charts if needed
+            lucide.createIcons();
+            if(tabId === 'dashboard') {
+                renderCharts();
+            }
+        }
+
+        function calculateStudentMetrics(student) {
+            let k1Correct = 0;
+            student.k1Responses.forEach((ans, idx) => {
+                if(ans === answerKey[idx].key) {
+                    k1Correct++;
+                }
+            });
+
+            // SPM Biology Weightage Calculation:
+            // Kertas 1: 40 marks (20% weightage)
+            // Kertas 2: 100 marks (60% weightage)
+            // Kertas 3: 20 marks (20% weightage)
+            const k1Percentage = (k1Correct / numQuestions) * 100;
+            const k1Weighted = (k1Correct / numQuestions) * 20;
+            const k2Weighted = (student.k2Score / 100) * 60;
+            const k3Weighted = (student.k3Score / 20) * 20;
+
+            const totalMark = Math.round(k1Weighted + k2Weighted + k3Weighted);
+
+            const spmGradeInfo = getSPMGrade(totalMark);
+
+            return {
+                k1Correct,
+                k1Percentage,
+                totalMark,
+                grade: spmGradeInfo.grade,
+                gpa: spmGradeInfo.gpa,
+                category: spmGradeInfo.category,
+                status: spmGradeInfo.status
+            };
+        }
+
+        function getSPMGrade(mark) {
+            if(mark >= 90) return { grade: 'A+', gpa: 0, category: 'Cemerlang', status: 'Lulus' };
+            if(mark >= 80) return { grade: 'A',  gpa: 1, category: 'Cemerlang', status: 'Lulus' };
+            if(mark >= 70) return { grade: 'A-', gpa: 2, category: 'Cemerlang', status: 'Lulus' };
+            if(mark >= 65) return { grade: 'B+', gpa: 3, category: 'Kepujian',  status: 'Lulus' };
+            if(mark >= 60) return { grade: 'B',  gpa: 4, category: 'Kepujian',  status: 'Lulus' };
+            if(mark >= 55) return { grade: 'C+', gpa: 5, category: 'Kepujian',  status: 'Lulus' };
+            if(mark >= 50) return { grade: 'C',  gpa: 6, category: 'Kepujian',  status: 'Lulus' };
+            if(mark >= 45) return { grade: 'D',  gpa: 7, category: 'Lulus',     status: 'Lulus' };
+            if(mark >= 40) return { grade: 'E',  gpa: 8, category: 'Lulus',     status: 'Lulus' };
+            return { grade: 'G', gpa: 9, category: 'GALUS', status: 'Gagal' };
+        }
+
+        function calculateAndRenderAll() {
+            renderStudentSummaryTable();
+            renderAnswerKeyTable();
+            renderStudentDataTable();
+            renderItemAnalysisTable();
+            renderTopicAnalysis();
+            renderPostMortem();
+            renderCharts();
+        }
+
+        function renderStudentSummaryTable() {
+            const tbody = document.getElementById('student-summary-table-body');
+            tbody.innerHTML = '';
+
+            let totalStudents = students.length;
+            if(totalStudents === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400">Tiada data murid. Sila muat sampel atau tambah murid.</td></tr>`;
+                document.getElementById('kpi-total-students').innerText = '0';
+                document.getElementById('kpi-gpk').innerText = '0.00';
+                document.getElementById('kpi-pass-rate').innerText = '0%';
+                document.getElementById('kpi-avg-score').innerText = '0%';
+                return;
+            }
+
+            // Map & Sort by Total Mark
+            const calculatedList = students.map(s => {
+                const metrics = calculateStudentMetrics(s);
+                return { ...s, ...metrics };
+            }).sort((a, b) => b.totalMark - a.totalMark);
+
+            let totalGpaPoints = 0;
+            let totalPassCount = 0;
+            let grandTotalMark = 0;
+
+            calculatedList.forEach((s, idx) => {
+                totalGpaPoints += s.gpa;
+                grandTotalMark += s.totalMark;
+                if(s.status === 'Lulus') totalPassCount++;
+
+                const statusColor = s.status === 'Lulus' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-500">${idx + 1}</td>
+                        <td class="p-3.5 font-medium text-slate-900">${s.name}</td>
+                        <td class="p-3.5 text-center text-slate-600">${s.className}</td>
+                        <td class="p-3.5 text-center font-medium">${s.k1Correct} / ${numQuestions}</td>
+                        <td class="p-3.5 text-center font-medium">${s.k2Score} / 100</td>
+                        <td class="p-3.5 text-center font-medium">${s.k3Score} / 20</td>
+                        <td class="p-3.5 text-center font-bold text-bio-700">${s.totalMark}%</td>
+                        <td class="p-3.5 text-center"><span class="px-2.5 py-1 font-bold rounded-lg ${getGradeBadgeClass(s.grade)}">${s.grade}</span></td>
+                        <td class="p-3.5 text-center"><span class="px-2 py-0.5 text-xs font-semibold rounded-md ${statusColor}">${s.status}</span></td>
+                    </tr>
+                `;
+            });
+
+            const gpk = (totalGpaPoints / totalStudents).toFixed(2);
+            const passRate = Math.round((totalPassCount / totalStudents) * 100);
+            const avgScore = Math.round(grandTotalMark / totalStudents);
+
+            document.getElementById('kpi-total-students').innerText = totalStudents;
+            document.getElementById('kpi-gpk').innerText = gpk;
+            document.getElementById('kpi-pass-rate').innerText = `${passRate}%`;
+            document.getElementById('kpi-pass-count').innerText = `${totalPassCount} / ${totalStudents} murid`;
+            document.getElementById('kpi-avg-score').innerText = `${avgScore}%`;
+
+            // GPK Label
+            const gpkStatusEl = document.getElementById('kpi-gpk-status');
+            if(gpk < 3.0) { gpkStatusEl.innerText = 'Cemerlang'; gpkStatusEl.className = 'text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md'; }
+            else if(gpk < 5.0) { gpkStatusEl.innerText = 'Baik'; gpkStatusEl.className = 'text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md'; }
+            else if(gpk < 6.5) { gpkStatusEl.innerText = 'Memuaskan'; gpkStatusEl.className = 'text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md'; }
+            else { gpkStatusEl.innerText = 'Perlu Intervensi'; gpkStatusEl.className = 'text-xs font-medium text-red-700 bg-red-50 px-2 py-0.5 rounded-md'; }
+        }
+
+        function getGradeBadgeClass(grade) {
+            if(['A+', 'A', 'A-'].includes(grade)) return 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+            if(['B+', 'B', 'C+', 'C'].includes(grade)) return 'bg-blue-100 text-blue-800 border border-blue-300';
+            if(['D', 'E'].includes(grade)) return 'bg-amber-100 text-amber-800 border border-amber-300';
+            return 'bg-red-100 text-red-800 border border-red-300';
+        }
+
+        function renderAnswerKeyTable() {
+            const tbody = document.getElementById('answer-key-table-body');
+            tbody.innerHTML = '';
+
+            answerKey.forEach((item, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-3 text-center font-bold text-slate-500">${item.qNum}</td>
+                        <td class="p-3 text-center">
+                            <select onchange="updateAnswerKeyItem(${idx}, 'key', this.value)" class="px-2 py-1 bg-slate-50 border border-slate-300 rounded font-bold text-bio-800 focus:ring-1 focus:ring-bio-500">
+                                <option value="A" ${item.key === 'A' ? 'selected' : ''}>A</option>
+                                <option value="B" ${item.key === 'B' ? 'selected' : ''}>B</option>
+                                <option value="C" ${item.key === 'C' ? 'selected' : ''}>C</option>
+                                <option value="D" ${item.key === 'D' ? 'selected' : ''}>D</option>
+                            </select>
+                        </td>
+                        <td class="p-3">
+                            <input type="text" value="${item.topic}" onchange="updateAnswerKeyItem(${idx}, 'topic', this.value)" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:bg-white focus:ring-1 focus:ring-bio-500">
+                        </td>
+                        <td class="p-3">
+                            <input type="text" value="${item.construct}" onchange="updateAnswerKeyItem(${idx}, 'construct', this.value)" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:bg-white focus:ring-1 focus:ring-bio-500">
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateAnswerKeyItem(index, field, value) {
+            answerKey[index][field] = value;
+        }
+
+        function saveAnswerKeySettings() {
+            showToast("Tetapan Kunci Jawapan & Bab Biologi disimpan!", "success");
+            calculateAndRenderAll();
+        }
+
+        function applyDefaultBiologyTopics() {
+            initAnswerKeys();
+            renderAnswerKeyTable();
+            showToast("Format Standard SPM Biologi diterapkan!", "info");
+            calculateAndRenderAll();
+        }
+
+        function renderStudentDataTable() {
+            const tbody = document.getElementById('student-data-table-body');
+            tbody.innerHTML = '';
+
+            if(students.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="26" class="p-4 text-center text-slate-400">Tiada rekod murid.</td></tr>`;
+                return;
+            }
+
+            students.forEach((s, sIdx) => {
+                let responsesHtml = '';
+                for(let i = 0; i < numQuestions; i++) {
+                    const ans = s.k1Responses[i] || '-';
+                    const isCorrect = ans === answerKey[i].key;
+                    const cellBg = isCorrect ? 'bg-emerald-50 text-emerald-700 font-bold' : 'bg-red-50 text-red-600';
+                    responsesHtml += `<td class="p-2 text-center text-xs ${cellBg} border-r border-slate-100">${ans}</td>`;
+                }
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3 text-center font-bold text-slate-500 sticky left-0 bg-white">${sIdx + 1}</td>
+                        <td class="p-3 font-medium text-slate-900 sticky left-[50px] bg-white">${s.name}</td>
+                        <td class="p-3 text-center text-slate-600">${s.className}</td>
+                        <td class="p-3 text-center font-bold text-blue-700">${s.k2Score}</td>
+                        <td class="p-3 text-center font-bold text-amber-700">${s.k3Score}</td>
+                        ${responsesHtml}
+                        <td class="p-3 text-center no-print">
+                            <div class="flex items-center justify-center gap-1">
+                                <button onclick="openEditStudentModal(${sIdx})" class="p-1 text-slate-500 hover:text-blue-600 rounded">
+                                    <i data-lucide="edit" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteStudent(${sIdx})" class="p-1 text-slate-500 hover:text-red-600 rounded">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function renderItemAnalysisTable() {
+            const tbody = document.getElementById('item-analysis-table-body');
+            tbody.innerHTML = '';
+
+            const N = students.length;
+            if(N === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-slate-400">Tiada data murid untuk dianalisis.</td></tr>`;
+                return;
+            }
+
+            // Sort students by total K1 correct to find Upper (Top 27%) and Lower (Bottom 27%) groups for Discrimination Index
+            const sortedByK1 = [...students].map(s => {
+                let correct = 0;
+                s.k1Responses.forEach((r, i) => { if(r === answerKey[i].key) correct++; });
+                return { ...s, k1Correct: correct };
+            }).sort((a, b) => b.k1Correct - a.k1Correct);
+
+            const sampleGroupSize = Math.max(1, Math.round(N * 0.27));
+            const upperGroup = sortedByK1.slice(0, sampleGroupSize);
+            const lowerGroup = sortedByK1.slice(N - sampleGroupSize);
+
+            answerKey.forEach((item, qIdx) => {
+                let totalCorrect = 0;
+                let optionCounts = { 'A': 0, 'B': 0, 'C': 0, 'D': 0, 'Oth': 0 };
+
+                students.forEach(s => {
+                    const ans = s.k1Responses[qIdx] || '';
+                    if(ans === item.key) totalCorrect++;
+                    if(optionCounts[ans] !== undefined) {
+                        optionCounts[ans]++;
+                    } else {
+                        optionCounts['Oth']++;
+                    }
+                });
+
+                // Difficulty Index p = Total Correct / N
+                const pIndex = (totalCorrect / N).toFixed(2);
+                let difficultyLevel = '';
+                let difficultyBadge = '';
+                if(pIndex > 0.70) {
+                    difficultyLevel = 'Mudah';
+                    difficultyBadge = 'bg-blue-100 text-blue-800';
+                } else if(pIndex >= 0.30) {
+                    difficultyLevel = 'Sederhana';
+                    difficultyBadge = 'bg-emerald-100 text-emerald-800';
+                } else {
+                    difficultyLevel = 'Sukar';
+                    difficultyBadge = 'bg-amber-100 text-amber-800';
+                }
+
+                // Discrimination Index d = (RU - RL) / n
+                let upperCorrect = 0;
+                let lowerCorrect = 0;
+                upperGroup.forEach(s => { if(s.k1Responses[qIdx] === item.key) upperCorrect++; });
+                lowerGroup.forEach(s => { if(s.k1Responses[qIdx] === item.key) lowerCorrect++; });
+
+                const dIndex = ((upperCorrect - lowerCorrect) / sampleGroupSize).toFixed(2);
+                let discriminationLevel = '';
+                let statusItem = '';
+                let statusBadge = '';
+
+                if(dIndex >= 0.40) {
+                    discriminationLevel = 'Sangat Baik';
+                    statusItem = 'Diterima (Kekal)';
+                    statusBadge = 'bg-emerald-100 text-emerald-800';
+                } else if(dIndex >= 0.20) {
+                    discriminationLevel = 'Baik / Memuaskan';
+                    statusItem = 'Diterima';
+                    statusBadge = 'bg-blue-100 text-blue-800';
+                } else if(dIndex >= 0.0) {
+                    discriminationLevel = 'Sederhana';
+                    statusItem = 'Perlu Diubahsuai';
+                    statusBadge = 'bg-amber-100 text-amber-800';
+                } else {
+                    discriminationLevel = 'Negatif / Lemah';
+                    statusItem = 'Perlu Dibuang';
+                    statusBadge = 'bg-red-100 text-red-800';
+                }
+
+                // Distractor String
+                const distractorText = ['A','B','C','D'].map(opt => {
+                    const isKey = opt === item.key;
+                    const cnt = optionCounts[opt];
+                    return isKey ? `<strong class="text-bio-700 underline font-bold" title="Kunci Jawapan">${opt}:${cnt}</strong>` : `${opt}:${cnt}`;
+                }).join(' | ');
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3.5 text-center font-bold text-slate-500">${item.qNum}</td>
+                        <td class="p-3.5 font-medium text-slate-900">${item.topic}</td>
+                        <td class="p-3.5 text-center font-bold text-bio-700">${item.key}</td>
+                        <td class="p-3.5 text-center font-semibold">${totalCorrect} / ${N}</td>
+                        <td class="p-3.5 text-center font-mono font-bold">${pIndex}</td>
+                        <td class="p-3.5 text-center"><span class="px-2 py-0.5 text-xs font-semibold rounded-md ${difficultyBadge}">${difficultyLevel}</span></td>
+                        <td class="p-3.5 text-center font-mono font-bold">${dIndex}</td>
+                        <td class="p-3.5 text-center text-xs font-mono">${distractorText}</td>
+                        <td class="p-3.5 text-center"><span class="px-2.5 py-1 text-xs font-bold rounded-lg ${statusBadge}">${statusItem}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderTopicAnalysis() {
+            const container = document.getElementById('topic-performance-bars');
+            const criticalList = document.getElementById('critical-topics-list');
+            container.innerHTML = '';
+            criticalList.innerHTML = '';
+
+            if(students.length === 0) return;
+
+            // Group Performance by Topic
+            let topicStats = {};
+
+            answerKey.forEach((item, qIdx) => {
+                if(!topicStats[item.topic]) {
+                    topicStats[item.topic] = { totalAttempts: 0, totalCorrect: 0 };
+                }
+
+                students.forEach(s => {
+                    topicStats[item.topic].totalAttempts++;
+                    if(s.k1Responses[qIdx] === item.key) {
+                        topicStats[item.topic].totalCorrect++;
+                    }
+                });
+            });
+
+            let criticalTopicsFound = [];
+
+            Object.keys(topicStats).forEach(topic => {
+                const stat = topicStats[topic];
+                const percentage = Math.round((stat.totalCorrect / stat.totalAttempts) * 100);
+
+                let colorClass = 'bg-bio-600';
+                if(percentage < 50) colorClass = 'bg-red-500';
+                else if(percentage < 65) colorClass = 'bg-amber-500';
+
+                if(percentage < 60) {
+                    criticalTopicsFound.push({ topic, percentage });
+                }
+
+                container.innerHTML += `
+                    <div>
+                        <div class="flex justify-between items-center text-xs sm:text-sm font-medium text-slate-700 mb-1">
+                            <span class="truncate pr-2">${topic}</span>
+                            <span class="font-bold text-slate-900">${percentage}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div class="${colorClass} h-3 rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(criticalTopicsFound.length === 0) {
+                criticalList.innerHTML = `<p class="text-xs text-emerald-700 bg-emerald-100/60 p-3 rounded-lg flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> Syabas! Semua bab Biologi menguasai sekurang-kurangnya 60% purata betul.</p>`;
+            } else {
+                criticalTopicsFound.forEach(item => {
+                    criticalList.innerHTML += `
+                        <div class="flex items-center justify-between text-xs p-2.5 bg-white border border-amber-200 rounded-lg text-amber-900 shadow-sm">
+                            <span class="font-medium">${item.topic}</span>
+                            <span class="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">${item.percentage}% Betul</span>
+                        </div>
+                    `;
+                });
+            }
+            lucide.createIcons();
+        }
+
+        function renderPostMortem() {
+            const listCemerlang = document.getElementById('pm-list-cemerlang');
+            const listLulus = document.getElementById('pm-list-lulus');
+            const listGalus = document.getElementById('pm-list-galus');
+
+            listCemerlang.innerHTML = '';
+            listLulus.innerHTML = '';
+            listGalus.innerHTML = '';
+
+            let cemerlangCount = 0;
+            let lulusCount = 0;
+            let galusCount = 0;
+
+            students.forEach(s => {
+                const metrics = calculateStudentMetrics(s);
+                const li = `<li class="flex justify-between items-center py-0.5"><span>${s.name}</span><strong class="font-mono">${metrics.totalMark}% (${metrics.grade})</strong></li>`;
+
+                if(metrics.category === 'Cemerlang') {
+                    cemerlangCount++;
+                    listCemerlang.innerHTML += li;
+                } else if(metrics.category === 'GALUS') {
+                    galusCount++;
+                    listGalus.innerHTML += li;
+                } else {
+                    lulusCount++;
+                    listLulus.innerHTML += li;
+                }
+            });
+
+            document.getElementById('pm-count-cemerlang').innerText = `${cemerlangCount} Murid`;
+            document.getElementById('pm-count-lulus').innerText = `${lulusCount} Murid`;
+            document.getElementById('pm-count-galus').innerText = `${galusCount} Murid`;
+
+            // Auto-generate Specific Intervention Recommendations based on Weakest Topics
+            const interventionContainer = document.getElementById('intervention-auto-container');
+            interventionContainer.innerHTML = '';
+
+            // Calculate topic mastery
+            let topicScores = {};
+            answerKey.forEach((item, qIdx) => {
+                if(!topicScores[item.topic]) topicScores[item.topic] = { correct: 0, total: 0 };
+                students.forEach(s => {
+                    topicScores[item.topic].total++;
+                    if(s.k1Responses[qIdx] === item.key) topicScores[item.topic].correct++;
+                });
+            });
+
+            const sortedTopics = Object.keys(topicScores).map(t => ({
+                topic: t,
+                perc: Math.round((topicScores[t].correct / topicScores[t].total) * 100)
+            })).sort((a, b) => a.perc - b.perc);
+
+            // Top 3 weakest topics
+            const weakest3 = sortedTopics.slice(0, 3);
+
+            weakest3.forEach((item, idx) => {
+                let actionPlan = getInterventionStrategy(item.topic);
+                interventionContainer.innerHTML += `
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-bio-600 text-white flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                                Topik Fokus Kelemahan: ${item.topic}
+                            </h4>
+                            <span class="text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded">Purata Betul: ${item.perc}%</span>
+                        </div>
+                        <div class="text-xs text-slate-700 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+                            <p><strong class="text-bio-800">Cadangan Modul/Program:</strong> ${actionPlan.program}</p>
+                            <p><strong class="text-bio-800">Teknik Menjawab SPM:</strong> ${actionPlan.technique}</p>
+                            <p><strong class="text-bio-800">Sasaran Kumpulan:</strong> ${actionPlan.targetGroup}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function getInterventionStrategy(topic) {
+            if(topic.includes("Pewarisan") || topic.includes("Genetik")) {
+                return {
+                    program: "Bengkel Kuasai Rajah Kacukan Punnett & Nisbah Fenotip",
+                    technique: "Latih tubi melukis skema pewarisan Mendelian dan mengira nisbah genotip F1/F2 dengan format markah SPM.",
+                    targetGroup: "Semua Murid (Keutamaan Murid GALUS & Kepujian)"
+                };
+            } else if(topic.includes("Respirasi") || topic.includes("Fotosintesis")) {
+                return {
+                    program: "Modul Visual 'Flowchart Process' Bio-Energetik",
+                    technique: "Bina carta alir pembandingan Respirasi Aerob, Fermentasi & Tindakan Cahaya Fotosintesis.",
+                    targetGroup: "Murid Sederhana & GALUS"
+                };
+            } else if(topic.includes("Ekosistem") || topic.includes("Kelestarian")) {
+                return {
+                    program: "Klinik KBAT Menilai Kesan Aktiviti Manusia Terhadap Ekosistem",
+                    technique: "Bimbingan teknik menjawab soalan Wajaran & Cadangan Penyelesaian Masalah Alam Sekitar (Kertas 2 Esei).",
+                    targetGroup: "Murid Sasaran A / Cemerlang"
+                };
+            } else {
+                return {
+                    program: "Modul Fokus Isu & Istilah Istimewa Biologi",
+                    technique: "Latih tubi berfokus soalan struktur dan pemetaan konsep menggunakan kata kunci skim pemarkahan SPM.",
+                    targetGroup: "Kumpulan Murid Sasaran Lulus"
+                };
+            }
+        }
+
+        function renderCharts() {
+            if(students.length === 0) return;
+
+            // Count Grade Frequencies
+            let gradeCounts = { 'A+':0, 'A':0, 'A-':0, 'B+':0, 'B':0, 'C+':0, 'C':0, 'D':0, 'E':0, 'G':0 };
+            let catCounts = { 'Cemerlang': 0, 'Kepujian': 0, 'Lulus': 0, 'GALUS': 0 };
+
+            students.forEach(s => {
+                const metrics = calculateStudentMetrics(s);
+                gradeCounts[metrics.grade]++;
+                catCounts[metrics.category]++;
+            });
+
+            document.getElementById('cat-cemerlang-cnt').innerText = catCounts['Cemerlang'];
+            document.getElementById('cat-kepujian-cnt').innerText = catCounts['Kepujian'];
+            document.getElementById('cat-lulus-cnt').innerText = catCounts['Lulus'];
+            document.getElementById('cat-galus-cnt').innerText = catCounts['GALUS'];
+
+            // Chart 1: Grade Bar Chart
+            const ctxGrade = document.getElementById('gradeChart').getContext('2d');
+            if(gradeChartInstance) gradeChartInstance.destroy();
+
+            gradeChartInstance = new Chart(ctxGrade, {
+                type: 'bar',
+                data: {
+                    labels: ['A+', 'A', 'A-', 'B+', 'B', 'C+', 'C', 'D', 'E', 'G'],
+                    datasets: [{
+                        label: 'Bilangan Murid',
+                        data: Object.values(gradeCounts),
+                        backgroundColor: [
+                            '#15803d', '#16a34a', '#22c55e',
+                            '#0284c7', '#0369a1', '#0f766e', '#14b8a6',
+                            '#d97706', '#f59e0b',
+                            '#dc2626'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Category Donut Chart
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            if(categoryChartInstance) categoryChartInstance.destroy();
+
+            categoryChartInstance = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cemerlang', 'Kepujian', 'Lulus', 'GALUS'],
+                    datasets: [{
+                        data: [catCounts['Cemerlang'], catCounts['Kepujian'], catCounts['Lulus'], catCounts['GALUS']],
+                        backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function openAddStudentModal() {
+            document.getElementById('modal-title').innerText = 'Tambah Data Murid Baru';
+            document.getElementById('edit-student-index').value = '-1';
+            document.getElementById('student-form').reset();
+            renderModalK1Inputs();
+            document.getElementById('student-modal').classList.remove('hidden');
+        }
+
+        function openEditStudentModal(index) {
+            const s = students[index];
+            document.getElementById('modal-title').innerText = 'Kemaskini Data Murid';
+            document.getElementById('edit-student-index').value = index;
+            document.getElementById('modal-student-name').value = s.name;
+            document.getElementById('modal-student-class').value = s.className;
+            document.getElementById('modal-student-k2').value = s.k2Score;
+            document.getElementById('modal-student-k3').value = s.k3Score;
+            renderModalK1Inputs(s.k1Responses);
+            document.getElementById('student-modal').classList.remove('hidden');
+        }
+
+        function closeStudentModal() {
+            document.getElementById('student-modal').classList.add('hidden');
+        }
+
+        function renderModalK1Inputs(existingResponses = []) {
+            const container = document.getElementById('modal-k1-inputs');
+            container.innerHTML = '';
+
+            for(let i = 0; i < numQuestions; i++) {
+                const val = existingResponses[i] || 'A';
+                container.innerHTML += `
+                    <div>
+                        <label class="block text-[10px] text-center font-bold text-slate-500">S${i+1}</label>
+                        <select id="modal-k1-q${i}" class="w-full text-center px-1 py-1 bg-slate-50 border border-slate-300 rounded text-xs font-bold">
+                            <option value="A" ${val === 'A' ? 'selected' : ''}>A</option>
+                            <option value="B" ${val === 'B' ? 'selected' : ''}>B</option>
+                            <option value="C" ${val === 'C' ? 'selected' : ''}>C</option>
+                            <option value="D" ${val === 'D' ? 'selected' : ''}>D</option>
+                        </select>
+                    </div>
+                `;
+            }
+        }
+
+        function handleSaveStudent(event) {
+            event.preventDefault();
+
+            const idx = parseInt(document.getElementById('edit-student-index').value);
+            const name = document.getElementById('modal-student-name').value.trim();
+            const className = document.getElementById('modal-student-class').value.trim();
+            const k2Score = parseFloat(document.getElementById('modal-student-k2').value) || 0;
+            const k3Score = parseFloat(document.getElementById('modal-student-k3').value) || 0;
+
+            let k1Responses = [];
+            for(let i = 0; i < numQuestions; i++) {
+                const ans = document.getElementById(`modal-k1-q${i}`).value;
+                k1Responses.push(ans);
+            }
+
+            const studentObj = { name, className, k2Score, k3Score, k1Responses };
+
+            if(idx === -1) {
+                students.push(studentObj);
+                showToast("Murid baru berjaya ditambah!", "success");
+            } else {
+                students[idx] = studentObj;
+                showToast("Rekod murid dikemaskini!", "info");
+            }
+
+            closeStudentModal();
+            calculateAndRenderAll();
+        }
+
+        function deleteStudent(index) {
+            if(index >= 0 && index < students.length) {
+                students.splice(index, 1);
+                showToast("Data murid dipadamkan", "warning");
+                calculateAndRenderAll();
+            }
+        }
+
+        function exportToCSV() {
+            if(students.length === 0) {
+                showToast("Tiada data untuk dieksport", "warning");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Nama Murid,Kelas,Kertas 1 Betul,Kertas 2 Markah,Kertas 3 Markah,Jumlah Markah (%),Gred SPM,Status\n";
+
+            students.forEach(s => {
+                const metrics = calculateStudentMetrics(s);
+                csvContent += `"${s.name}","${s.className}",${metrics.k1Correct},${s.k2Score},${s.k3Score},${metrics.totalMark},${metrics.grade},${metrics.status}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Analisis_Biologi_SPM_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("Fail CSV berjaya dimuat turun!", "success");
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.innerText = message;
+
+            if(type === 'success') {
+                iconEl.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>`;
+            } else if(type === 'warning') {
+                iconEl.innerHTML = `<i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>`;
+            } else {
+                iconEl.innerHTML = `<i data-lucide="info" class="w-5 h-5 text-blue-400"></i>`;
+            }
+
+            lucide.createIcons();
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
